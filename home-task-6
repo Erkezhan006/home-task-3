@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+
+namespace DesignPatternsDemo
+{
+
+    // ======= STRATEGY PATTERN =======
+
+
+    // 1. Интерфейс стратегии
+    public interface IPaymentStrategy
+    {
+        void Pay(decimal amount);
+    }
+
+    // 2. Конкретные стратегии
+
+    public class CreditCardPayment : IPaymentStrategy
+    {
+        public void Pay(decimal amount)
+        {
+            Console.WriteLine($"Оплата {amount} тг банковской картой выполнена.");
+        }
+    }
+
+    public class PayPalPayment : IPaymentStrategy
+    {
+        public void Pay(decimal amount)
+        {
+            Console.WriteLine($"Оплата {amount} тг через PayPal выполнена.");
+        }
+    }
+
+    public class CryptoPayment : IPaymentStrategy
+    {
+        public void Pay(decimal amount)
+        {
+            Console.WriteLine($"Оплата {amount} тг криптовалютой выполнена.");
+        }
+    }
+
+    // 3. Контекст
+    public class PaymentContext
+    {
+        private IPaymentStrategy _strategy;
+
+        public void SetStrategy(IPaymentStrategy strategy)
+        {
+            _strategy = strategy;
+        }
+
+        public void ExecutePayment(decimal amount)
+        {
+            if (_strategy == null)
+            {
+                Console.WriteLine("Способ оплаты не выбран!");
+                return;
+            }
+
+            _strategy.Pay(amount);
+        }
+    }
+    // ======= OBSERVER PATTERN =======
+
+    // 1. Интерфейс наблюдателя
+    public interface IObserver
+    {
+        void Update(decimal rate);
+    }
+
+    // 2. Интерфейс субъекта
+    public interface ISubject
+    {
+        void Attach(IObserver observer);
+        void Detach(IObserver observer);
+        void Notify();
+    }
+
+    // 3. Конкретный субъект
+    public class CurrencyExchange : ISubject
+    {
+        private List<IObserver> _observers = new List<IObserver>();
+        private decimal _rate;
+
+        public decimal Rate
+        {
+            get { return _rate; }
+            set
+            {
+                _rate = value;
+                Notify();
+            }
+        }
+
+        public void Attach(IObserver observer)
+        {
+            _observers.Add(observer);
+        }
+
+        public void Detach(IObserver observer)
+        {
+            _observers.Remove(observer);
+        }
+
+        public void Notify()
+        {
+            foreach (var observer in _observers)
+            {
+                observer.Update(_rate);
+            }
+        }
+    }
+
+    // 4. Конкретные наблюдатели
+
+    public class BankApp : IObserver
+    {
+        public void Update(decimal rate)
+        {
+            Console.WriteLine($"[BankApp] Новый курс валют: {rate}");
+        }
+    }
+
+    public class Investor : IObserver
+    {
+        public void Update(decimal rate)
+        {
+            if (rate > 500)
+                Console.WriteLine("[Investor] Курс высокий! Нужно продавать валюту.");
+            else
+                Console.WriteLine("[Investor] Курс низкий. Можно покупать.");
+        }
+    }
+
+    public class ExchangeOffice : IObserver
+    {
+        public void Update(decimal rate)
+        {
+            Console.WriteLine($"[ExchangeOffice] Обновляем табло. Текущий курс: {rate}");
+        }
+    }
+
+    // =========== CLIENT =============
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.WriteLine("=== ПАТТЕРН СТРАТЕГИЯ ===");
+
+            PaymentContext paymentContext = new PaymentContext();
+
+            Console.WriteLine("Выберите способ оплаты:");
+            Console.WriteLine("1 - Банковская карта");
+            Console.WriteLine("2 - PayPal");
+            Console.WriteLine("3 - Криптовалюта");
+
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    paymentContext.SetStrategy(new CreditCardPayment());
+                    break;
+                case "2":
+                    paymentContext.SetStrategy(new PayPalPayment());
+                    break;
+                case "3":
+                    paymentContext.SetStrategy(new CryptoPayment());
+                    break;
+                default:
+                    Console.WriteLine("Неверный выбор!");
+                    break;
+            }
+
+            paymentContext.ExecutePayment(10000);
+
+            Console.WriteLine("\n=== ПАТТЕРН НАБЛЮДАТЕЛЬ ===");
+
+            CurrencyExchange exchange = new CurrencyExchange();
+
+            BankApp bankApp = new BankApp();
+            Investor investor = new Investor();
+            ExchangeOffice office = new ExchangeOffice();
+
+            // Подписываем наблюдателей
+            exchange.Attach(bankApp);
+            exchange.Attach(investor);
+            exchange.Attach(office);
+
+            Console.WriteLine("\nИзменение курса на 480...");
+            exchange.Rate = 480;
+
+            Console.WriteLine("\nИзменение курса на 520...");
+            exchange.Rate = 520;
+
+            // Отписываем одного наблюдателя
+            Console.WriteLine("\nInvestor больше не подписан.");
+            exchange.Detach(investor);
+
+            Console.WriteLine("\nИзменение курса на 510...");
+            exchange.Rate = 510;
+
+            Console.ReadLine();
+        }
+    }
+}
